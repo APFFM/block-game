@@ -1,4 +1,5 @@
-import { useMemo } from "react";
+import { useEffect, useMemo, useState } from "react";
+import clsx from "clsx";
 import GameCanvas from "./components/GameCanvas";
 import Hud from "./components/Hud";
 import Controls from "./components/Controls";
@@ -9,6 +10,7 @@ import { useInput } from "./hooks/useInput";
 import { THEMES, themeById } from "./logic/themes";
 
 const App = () => {
+  const [embedMode, setEmbedMode] = useState(false);
   const {
     phase,
     snapshot,
@@ -54,10 +56,52 @@ const App = () => {
 
   const theme = useMemo(() => themeById(snapshot.activeTheme), [snapshot.activeTheme]);
 
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const params = new URLSearchParams(window.location.search);
+    const embedParam = params.get("embed");
+    let inIframe = false;
+    try {
+      inIframe = window.self !== window.top;
+    } catch {
+      inIframe = true;
+    }
+    const shouldEmbed = embedParam
+      ? !["0", "false"].includes(embedParam.toLowerCase())
+      : inIframe;
+
+    setEmbedMode(shouldEmbed);
+
+    if (shouldEmbed) {
+      const previousBackground = document.body.style.background;
+      document.body.dataset.previousBg = previousBackground;
+      document.body.style.background = "transparent";
+      return () => {
+        document.body.style.background = document.body.dataset.previousBg ?? "";
+        delete document.body.dataset.previousBg;
+      };
+    }
+
+    return undefined;
+  }, []);
+
+  const containerClass = clsx(
+    "relative bg-slate-950/95 text-slate-100",
+    embedMode ? "min-h-full" : "min-h-screen"
+  );
+
+  const mainClass = clsx(
+    "relative z-10 mx-auto flex max-w-6xl flex-col gap-8 px-4 py-6 sm:flex-row",
+    embedMode ? "min-h-full" : "min-h-screen"
+  );
+
   return (
-    <div className="relative min-h-screen bg-slate-950/95 text-slate-100">
+    <div className={containerClass}>
       <div className="pointer-events-none absolute inset-0 bg-[radial-gradient(circle_at_top,_rgba(56,189,248,0.16),_rgba(15,23,42,0.96))]" />
-      <main className="relative z-10 mx-auto flex min-h-screen max-w-6xl flex-col gap-8 px-4 py-6 sm:flex-row">
+      <main className={mainClass}>
         <section className="flex flex-1 flex-col items-center gap-4">
           <div
             className="relative flex aspect-[10/20] max-h-[80vh] w-full max-w-[420px] items-center justify-center rounded-[32px] border border-slate-800/80 bg-gradient-to-b from-slate-900/90 to-slate-950/80 p-4 shadow-[0_0_60px_rgba(56,189,248,0.25)]"
@@ -197,11 +241,13 @@ const App = () => {
         </ul>
       </Modal>
 
-      <div className="pointer-events-none fixed inset-x-0 bottom-2 z-0 mx-auto hidden max-w-xl justify-center gap-3 text-[10px] uppercase tracking-[0.4em] text-slate-500 sm:flex">
-        {THEMES.map((item) => (
-          <span key={item.id}>{item.name}</span>
-        ))}
-      </div>
+      {!embedMode ? (
+        <div className="pointer-events-none fixed inset-x-0 bottom-2 z-0 mx-auto hidden max-w-xl justify-center gap-3 text-[10px] uppercase tracking-[0.4em] text-slate-500 sm:flex">
+          {THEMES.map((item) => (
+            <span key={item.id}>{item.name}</span>
+          ))}
+        </div>
+      ) : null}
     </div>
   );
 };

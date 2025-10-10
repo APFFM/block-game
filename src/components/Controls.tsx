@@ -19,6 +19,10 @@ type PointerState = {
 
 const SWIPE_THRESHOLD = 30;
 
+const touchStartedOnButton = (target: EventTarget | null): boolean => {
+  return target instanceof HTMLElement && Boolean(target.closest("button"));
+};
+
 const Controls = ({ onAction, onActionRepeat, visible, onClearRepeats }: ControlsProps) => {
   const pointerRef = useRef<PointerState | null>(null);
 
@@ -43,6 +47,10 @@ const Controls = ({ onAction, onActionRepeat, visible, onClearRepeats }: Control
 
   const onTouchStart = useCallback((event: TouchEvent<HTMLDivElement>) => {
     const touch = event.changedTouches[0];
+    if (touchStartedOnButton(event.target)) {
+      pointerRef.current = null;
+      return;
+    }
     pointerRef.current = {
       startX: touch.clientX,
       startY: touch.clientY,
@@ -55,6 +63,9 @@ const Controls = ({ onAction, onActionRepeat, visible, onClearRepeats }: Control
   const onTouchMove = useCallback(
     (event: TouchEvent<HTMLDivElement>) => {
       const touch = event.changedTouches[0];
+      if (touchStartedOnButton(event.target)) {
+        return;
+      }
       const pointer = pointerRef.current;
       if (!pointer?.active) {
         return;
@@ -94,6 +105,10 @@ const Controls = ({ onAction, onActionRepeat, visible, onClearRepeats }: Control
   const onTouchEnd = useCallback(
     (event: TouchEvent<HTMLDivElement>) => {
       const touch = event.changedTouches[0];
+      if (touchStartedOnButton(event.target)) {
+        pointerRef.current = null;
+        return;
+      }
       const pointer = pointerRef.current;
       if (!pointer?.active) {
         return;
