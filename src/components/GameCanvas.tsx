@@ -1,7 +1,9 @@
-import { memo, useEffect, useRef } from "react";
+import { memo, useEffect, useMemo, useRef } from "react";
+import type { TouchEventHandler } from "react";
 import { ActivePiece, PieceType, getPieceMatrix } from "../logic/pieces";
 import { Board, BOARD_HEIGHT, BOARD_WIDTH, forEachPieceCell } from "../logic/board";
 import { ThemeDefinition } from "../logic/themes";
+import type { InputAction } from "../hooks/useInput";
 
 export interface RenderPiece extends ActivePiece {
   shadowPositions?: { x: number; y: number }[];
@@ -17,6 +19,10 @@ export interface GameCanvasProps {
   clearingLines: number[];
   reducedMotion: boolean;
   trailEnabled: boolean;
+  onAction: (action: InputAction) => void;
+  onActionRepeat: (action: InputAction) => void;
+  onClearRepeats: () => void;
+  touchEnabled: boolean;
 }
 
 const DEFAULT_CELL_SIZE = 32;
@@ -90,10 +96,34 @@ const GameCanvas = memo(
     theme,
     clearingLines,
     reducedMotion,
-    trailEnabled
+    trailEnabled,
+    onAction,
+    onActionRepeat,
+    onClearRepeats,
+    touchEnabled
   }: GameCanvasProps) => {
     const canvasRef = useRef<HTMLCanvasElement | null>(null);
     const shadowTrailRef = useRef<{ x: number; y: number; type: PieceType }[]>([]);
+    const touchStateRef = useRef<{
+      startX: number;
+      startY: number;
+      lastX: number;
+      lastY: number;
+      moved: boolean;
+      repeatDirection: "left" | "right" | null;
+      touchId: number | null;
+      lastMoveTs: number;
+    }>({
+      startX: 0,
+      startY: 0,
+      lastX: 0,
+      lastY: 0,
+      moved: false,
+      repeatDirection: null,
+      touchId: null,
+      lastMoveTs: 0
+    });
+    const tapRef = useRef<{ time: number; x: number; y: number } | null>(null);
 
     useEffect(() => {
       const canvas = canvasRef.current;
@@ -186,6 +216,147 @@ const GameCanvas = memo(
         });
       }
     }, [board, active, ghost, cellSize, theme, clearingLines, reducedMotion, trailEnabled]);
+
+    const touchHandlers = useMemo(() => {
+      if (!touchEnabled) {
+        return undefined;
+      }
+
+      const SWIPE_THRESHOLD = cellSize * 0.6;
+      const REPEAT_INTERVAL = 90;
+      const DOUBLE_TAP_DISTANCE = cellSize * 0.5;
+      const DOUBLE_TAP_TIME = 280;
+
+      const handleTouchStart: TouchEventHandler<HTMLCanvasElement> = (event) => {
+        const touch = event.changedTouches[0];
+        if (!touch) {
+          return;
+        }
+        event.preventDefault();
+        const state = touchStateRef.current;
+        state.startX = touch.clientX;
+        state.startY = touch.clientY;
+        state.lastX = touch.clientX;
+        state.lastY = touch.clientY;
+        state.moved = false;
+        state.repeatDirection = null;
+        state.touchId = touch.identifier;
+        state.lastMoveTs = performance.now();
+      };
+
+      const handleTouchMove: TouchEventHandler<HTMLCanvasElement> = (event) => {
+        const state = touchStateRef.current;
+        if (state.touchId === null) {
+          return;
+        }
+        const touch = Array.from(event.changedTouches).find((item) => item.identifier === state.touchId);
+        if (!touch) {
+          return;
+        }
+        const deltaX = touch.clientX - state.lastX;
+        const deltaY = touch.clientY - state.lastY;
+        const totalDeltaX = touch.clientX - state.startX;
+        const totalDeltaY = touch.clientY - state.startY;
+
+        const now = performance.now();
+        if (Math.abs(deltaX) >= Math.abs(deltaY)) {
+          if (Math.abs(deltaX) > SWIPE_THRESHOLD) {
+            const direction: "left" | "right" = deltaX > 0 ? "right" : "left";
+            onAction(direction);
+            state.moved = true;
+            state.lastX = touch.clientX;
+            state.lastY = touch.clientY;
+            state.repeatDirection = direction;
+            state.lastMoveTs = now;
+            event.preventDefault();
+          } else if (state.repeatDirection && now - state.lastMoveTs > REPEAT_INTERVAL) {
+            onActionRepeat(state.repeatDirection);
+            state.lastMoveTs = now;
+            event.preventDefault();
+          }
+        } else if (deltaY > SWIPE_THRESHOLD) {
+          onActionRepeat("soft-drop");
+          state.moved = true;
+          state.lastX = touch.clientX;
+          state.lastY = touch.clientY;
+          state.repeatDirection = null;
+          state.lastMoveTs = now;
+          event.preventDefault();
+        }
+
+        if (Math.abs(totalDeltaX) > SWIPE_THRESHOLD || Math.abs(totalDeltaY) > SWIPE_THRESHOLD) {
+          state.moved = true;
+        }
+      };
+
+      const handleTouchEnd: TouchEventHandler<HTMLCanvasElement> = (event) => {
+        const state = touchStateRef.current;
+        if (state.touchId === null) {
+          return;
+        }
+        const touch = Array.from(event.changedTouches).find((item) => item.identifier === state.touchId);
+        if (!touch) {
+          return;
+        }
+
+        const totalDeltaX = touch.clientX - state.startX;
+        const totalDeltaY = touch.clientY - state.startY;
+        const swipeDistance = Math.hypot(totalDeltaX, totalDeltaY);
+        const now = performance.now();
+
+        if (!state.moved && swipeDistance < SWIPE_THRESHOLD) {
+          const lastTap = tapRef.current;
+          if (lastTap && now - lastTap.time < DOUBLE_TAP_TIME) {
+            const dist = Math.hypot(touch.clientX - lastTap.x, touch.clientY - lastTap.y);
+            if (dist < DOUBLE_TAP_DISTANCE) {
+              onAction("rotate-cw");
+              tapRef.current = null;
+              event.preventDefault();
+            } else {
+              tapRef.current = { time: now, x: touch.clientX, y: touch.clientY };
+            }
+          } else {
+            tapRef.current = { time: now, x: touch.clientX, y: touch.clientY };
+          }
+        } else if (state.moved && totalDeltaY > SWIPE_THRESHOLD * 1.5) {
+          onAction("hard-drop");
+          event.preventDefault();
+        }
+
+        state.touchId = null;
+        state.repeatDirection = null;
+        state.moved = false;
+        state.lastMoveTs = 0;
+        onClearRepeats();
+      };
+
+      const handleTouchCancel: TouchEventHandler<HTMLCanvasElement> = () => {
+        const state = touchStateRef.current;
+        state.touchId = null;
+        state.repeatDirection = null;
+        state.moved = false;
+        state.lastMoveTs = 0;
+        onClearRepeats();
+      };
+
+      return {
+        onTouchStart: handleTouchStart,
+        onTouchMove: handleTouchMove,
+        onTouchEnd: handleTouchEnd,
+        onTouchCancel: handleTouchCancel
+      };
+    }, [cellSize, onAction, onActionRepeat, onClearRepeats, touchEnabled]);
+
+    if (touchHandlers) {
+      return (
+        <canvas
+          ref={canvasRef}
+          className={className}
+          aria-hidden
+          {...touchHandlers}
+        />
+      );
+    }
 
     return <canvas ref={canvasRef} className={className} aria-hidden />;
   }

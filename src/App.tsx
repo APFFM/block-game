@@ -11,6 +11,7 @@ import { THEMES, themeById } from "./logic/themes";
 
 const App = () => {
   const [embedMode, setEmbedMode] = useState(false);
+  const [touchSupported, setTouchSupported] = useState(false);
   const {
     phase,
     snapshot,
@@ -88,6 +89,18 @@ const App = () => {
     return undefined;
   }, []);
 
+  useEffect(() => {
+    if (typeof window === "undefined") {
+      return;
+    }
+
+    const coarseMatch = typeof window.matchMedia === "function"
+      ? window.matchMedia("(pointer: coarse)").matches
+      : false;
+    const hasTouch = coarseMatch || "ontouchstart" in window || navigator.maxTouchPoints > 0;
+    setTouchSupported(hasTouch);
+  }, []);
+
   const containerClass = clsx(
     "relative bg-slate-950/95 text-slate-100",
     embedMode ? "min-h-full" : "min-h-screen"
@@ -117,6 +130,10 @@ const App = () => {
               reducedMotion={snapshot.settings.reducedMotion}
               trailEnabled={snapshot.settings.showShadowTrail}
               className="h-full w-full"
+              onAction={input.onAction}
+              onActionRepeat={input.onActionRepeat}
+              onClearRepeats={input.clearRepeats}
+              touchEnabled={phase === "playing" && touchSupported}
             />
             <div className="pointer-events-none absolute inset-x-6 top-4 flex items-center justify-between text-xs uppercase tracking-[0.3em] text-slate-400">
               <span>{snapshot.mode === "daily" ? "Daily Challenge" : snapshot.mode === "zen" ? "Zen" : "Marathon"}</span>
@@ -136,7 +153,7 @@ const App = () => {
             onAction={input.onAction}
             onActionRepeat={input.onActionRepeat}
             onClearRepeats={input.clearRepeats}
-            visible={phase === "playing"}
+            visible={phase === "playing" && touchSupported}
           />
         </section>
         <Hud

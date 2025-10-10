@@ -138,7 +138,7 @@ const Controls = ({ onAction, onActionRepeat, visible, onClearRepeats }: Control
         onTouchEnd(event);
         onClearRepeats();
       }}
-  onTouchCancel={onClearRepeats}
+      onTouchCancel={onClearRepeats}
     >
       <div className="grid grid-cols-3 gap-3">
         <button
