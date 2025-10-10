@@ -1,0 +1,29 @@
+<svg width="840" height="600" viewBox="0 0 840 600" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <rect width="840" height="600" rx="32" fill="#020617"/>
+  <rect x="80" y="80" width="360" height="440" rx="28" fill="url(#g)" stroke="#1e293b" stroke-width="4"/>
+  <rect x="500" y="80" width="260" height="440" rx="24" fill="#0f172a" stroke="#1e293b" stroke-width="4"/>
+  <g opacity="0.8">
+    <rect x="120" y="120" width="40" height="40" rx="8" fill="#38bdf8"/>
+    <rect x="160" y="120" width="40" height="40" rx="8" fill="#38bdf8"/>
+    <rect x="200" y="120" width="40" height="40" rx="8" fill="#38bdf8"/>
+    <rect x="240" y="120" width="40" height="40" rx="8" fill="#38bdf8"/>
+    <rect x="200" y="160" width="40" height="40" rx="8" fill="#a855f7"/>
+    <rect x="240" y="160" width="40" height="40" rx="8" fill="#a855f7"/>
+    <rect x="200" y="200" width="40" height="40" rx="8" fill="#f97316"/>
+    <rect x="240" y="200" width="40" height="40" rx="8" fill="#f97316"/>
+    <rect x="160" y="200" width="40" height="40" rx="8" fill="#22d3ee"/>
+    <rect x="160" y="160" width="40" height="40" rx="8" fill="#22d3ee"/>
+  </g>
+  <text x="500" y="130" fill="#38bdf8" font-family="'Inter', sans-serif" font-size="28" font-weight="600">Block Game</text>
+  <text x="500" y="170" fill="#cbd5f5" font-family="'Inter', sans-serif" font-size="16" opacity="0.75">React + TypeScript + Tailwind</text>
+  <text x="500" y="220" fill="#e2e8f0" font-family="'Inter', sans-serif" font-size="16">✔️ SRS rotation &amp; 7-bag randomizer</text>
+  <text x="500" y="250" fill="#e2e8f0" font-family="'Inter', sans-serif" font-size="16">✔️ Combos, T-Spins, back-to-back bonuses</text>
+  <text x="500" y="280" fill="#e2e8f0" font-family="'Inter', sans-serif" font-size="16">✔️ Daily challenge &amp; zen mode</text>
+  <text x="500" y="310" fill="#e2e8f0" font-family="'Inter', sans-serif" font-size="16">✔️ Local achievements &amp; theme unlocks</text>
+  <defs>
+    <linearGradient id="g" x1="80" y1="80" x2="420" y2="520" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#020617"/>
+    </linearGradient>
+  </defs>
+</svg>
